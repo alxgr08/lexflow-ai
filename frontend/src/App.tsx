@@ -1,0 +1,45 @@
+import type { ReactNode } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { AuthProvider, useAuth } from './auth/AuthContext'
+import Layout from './components/Layout'
+import { ToastProvider } from './components/Toast'
+import { Spinner } from './components/ui'
+import ActivityPage from './pages/ActivityPage'
+import AuthPage from './pages/AuthPage'
+import DocumentDetailPage from './pages/DocumentDetailPage'
+import DocumentsPage from './pages/DocumentsPage'
+
+function RequireAuth({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth()
+  const location = useLocation()
+  if (loading) return <Spinner label="Verificando sesión…" />
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+  return children
+}
+
+export default function App() {
+  return (
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
+      <ToastProvider>
+        <AuthProvider>
+          <Routes>
+            <Route path="/login" element={<AuthPage mode="login" />} />
+            <Route path="/registro" element={<AuthPage mode="register" />} />
+            <Route
+              element={
+                <RequireAuth>
+                  <Layout />
+                </RequireAuth>
+              }
+            >
+              <Route path="/documentos" element={<DocumentsPage />} />
+              <Route path="/documentos/:id" element={<DocumentDetailPage />} />
+              <Route path="/actividad" element={<ActivityPage />} />
+            </Route>
+            <Route path="*" element={<Navigate to="/documentos" replace />} />
+          </Routes>
+        </AuthProvider>
+      </ToastProvider>
+    </BrowserRouter>
+  )
+}
