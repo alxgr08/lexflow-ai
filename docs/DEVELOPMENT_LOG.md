@@ -36,9 +36,40 @@
 - El token se guarda en `localStorage`. En producción se evaluarían cookies `httpOnly`.
 - Sin limitación de intentos de login (rate limiting).
 
+## Fase 2 — Clasificación documental con NLP (2026-12-18)
+
+### Decisiones
+
+- **Dataset sintético** con 32 plantillas independientes, en lugar de documentos reales. Así no hay datos personales y se puede evaluar con plantillas que el modelo nunca vio.
+- **Evaluación principal: validación cruzada dejando fuera una plantilla por categoría.** La primera evaluación, una sola partición reservada, daba 71 %, pero resultó frágil: una clase llegó a 0 % de recall. La división aleatoria da 100 % y se reporta solo como referencia.
+- **Regularización elegida por log-loss.** La primera versión la elegía por F1 y producía probabilidades planas (confianza media de 0,33): con un umbral de 0,6, todo habría ido a revisión. Con log-loss, la confianza de los aciertos sube a 0,76 y la de los errores queda en 0,43.
+- **Umbral de 0,6** según el análisis de cobertura y exactitud: el 60 % se clasifica automáticamente con un 94 % de acierto.
+- **La decisión humana prevalece.** Las reclasificaciones posteriores se guardan, pero no sobrescriben una corrección manual.
+- **La categoría se cambia solo por `PATCH /classification`** y ya no desde la edición de metadatos. Así cada cambio queda auditado como revisión.
+- **Migración portable.** La migración autogenerada usaba `server_default=sa.text('0')`, que solo funciona en SQLite. Se cambió a `sa.false()`, que también funciona en PostgreSQL.
+
+### Completado
+
+- Generador del dataset, preprocesamiento, entrenamiento con validación anidada, métricas en JSON y artefacto versionado.
+- Tabla `classifications`, columna `documents.needs_review`, paso de clasificación en el pipeline, reclasificación, corrección y confirmación manual, y endpoint de métricas.
+- Frontend:
+  - tarjeta de clasificación con el top 3 de predicciones y acciones de revisión;
+  - columna de confianza y filtro de revisión en la lista;
+  - página *Clasificación* con indicadores, matriz de confusión, umbral y métricas por clase.
+
+### Pruebas (resultado real)
+
+- `pytest` sobre SQLite y sobre PostgreSQL 17: **45 passed** en ambos.
+- Migración aplicada sobre la base PostgreSQL existente del entorno Docker, sin pérdida de datos.
+- Revisión visual con capturas en Edge headless (escritorio y móvil). Se corrigieron los encabezados truncados de la matriz de confusión.
+
+### Pendiente o limitaciones
+
+- La clase "Otros" tiene un recall bajo (16,7 %) con plantillas nuevas.
+- No hay reentrenamiento a partir de las correcciones manuales.
+
 ## Próximas fases
 
-2. Clasificación NLP: dataset sintético etiquetado, TF-IDF + Logistic Regression, métricas reales, umbral de revisión y corrección manual.
 3. Extracción de entidades, dashboard y reportes Excel / CSV.
 4. Resúmenes con IA mediante una capa de proveedor (Gemini primero, luego OpenAI o Anthropic).
 5. RAG con embeddings y fuentes, OCR, despliegue y documentación final.

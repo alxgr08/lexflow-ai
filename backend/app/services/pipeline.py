@@ -26,6 +26,7 @@ from app.models import (
 from app.models.base import utcnow
 from app.services import storage
 from app.services.activity import Action, log_activity
+from app.services.classification import classify_document
 from app.services.pdf_extraction import (
     PdfValidationError,
     extract_pages,
@@ -57,9 +58,12 @@ def _extract_text(db: Session, document: Document) -> None:
     document.extracted_text = "\n\n".join(p.text for p in pages if p.text)
 
 
-# Ordered steps of the pipeline. Later phases append classification,
-# entity extraction and embeddings here.
-STEPS: list[Callable[[Session, Document], None]] = [_extract_text]
+def _classify(db: Session, document: Document) -> None:
+    classify_document(db, document)
+
+
+# Ordered steps of the pipeline. Later phases append entity extraction and embeddings.
+STEPS: list[Callable[[Session, Document], None]] = [_extract_text, _classify]
 
 
 def _claim(db: Session, document_id: int) -> bool:

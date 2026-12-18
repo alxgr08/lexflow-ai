@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AlertTriangle, ArrowLeft, Download, FileText, Loader2, RefreshCw, Save, ScanLine, Trash2 } from 'lucide-react'
+import ClassificationCard from '../components/ClassificationCard'
 import { useToast } from '../components/Toast'
 import { ConfirmDialog, EmptyState, PageHeader, Spinner, StatusBadge } from '../components/ui'
 import { api, ApiError } from '../lib/api'
@@ -41,7 +42,7 @@ export default function DocumentDetailPage() {
   const [categories, setCategories] = useState<Category[]>([])
   const [notFound, setNotFound] = useState(false)
   const [tab, setTab] = useState<Tab>('text')
-  const [form, setForm] = useState({ title: '', description: '', category_id: '' })
+  const [form, setForm] = useState({ title: '', description: '' })
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -61,11 +62,7 @@ export default function DocumentDetailPage() {
   useEffect(() => {
     void load().then((data) => {
       if (data) {
-        setForm({
-          title: data.title,
-          description: data.description ?? '',
-          category_id: data.category ? String(data.category.id) : '',
-        })
+        setForm({ title: data.title, description: data.description ?? '' })
       }
     })
     api.categories().then(setCategories).catch(() => setCategories([]))
@@ -96,7 +93,6 @@ export default function DocumentDetailPage() {
       await api.updateDocument(doc.id, {
         title: form.title,
         description: form.description.trim() || null,
-        category_id: form.category_id ? Number(form.category_id) : null,
       })
       await load()
       notify('success', 'Metadatos actualizados')
@@ -214,6 +210,8 @@ export default function DocumentDetailPage() {
             )}
           </div>
 
+          <ClassificationCard doc={doc} categories={categories} onChanged={load} />
+
           <form className="card flex flex-col gap-3 p-4" onSubmit={save}>
             <h2 className="font-semibold text-slate-800">Metadatos</h2>
             <div>
@@ -228,24 +226,6 @@ export default function DocumentDetailPage() {
                 required
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
               />
-            </div>
-            <div>
-              <label className="label" htmlFor="category_id">
-                Categoría
-              </label>
-              <select
-                id="category_id"
-                className="input"
-                value={form.category_id}
-                onChange={(e) => setForm({ ...form, category_id: e.target.value })}
-              >
-                <option value="">Sin categoría</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
             </div>
             <div>
               <label className="label" htmlFor="description">

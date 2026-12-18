@@ -33,6 +33,7 @@ def list_documents(
     date_from: date | None = None,
     date_to: date | None = None,
     owner_id: Annotated[int | None, Query(description="Solo administradores")] = None,
+    needs_review: bool | None = None,
     sort: SortField = "created_at",
     order: Literal["asc", "desc"] = "desc",
     page: Annotated[int, Query(ge=1)] = 1,
@@ -46,6 +47,7 @@ def list_documents(
         date_from=date_from,
         date_to=date_to,
         owner_id=owner_id,
+        needs_review=needs_review,
     )
     items, total = service.list_documents(db, stmt, sort=sort, order=order, page=page, page_size=page_size)
     return Page(

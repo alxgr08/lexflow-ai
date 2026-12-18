@@ -32,6 +32,8 @@ export const ACTION_LABELS: Record<string, string> = {
   'document.delete': 'Eliminación de documento',
   'document.process': 'Procesamiento',
   'document.reprocess': 'Reprocesamiento solicitado',
+  'document.classify': 'Clasificación ejecutada',
+  'classification.correct': 'Revisión de categoría',
 }
 
 export function isInProgress(status: DocumentStatus): boolean {

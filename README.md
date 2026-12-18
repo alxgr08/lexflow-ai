@@ -21,11 +21,23 @@ Pensado para el flujo de un centro de arbitraje y conciliación, donde llegan a 
 | Búsqueda por nombre y contenido, filtros por categoría / estado / fecha, orden y paginación | ✅ |
 | Visor PDF, descarga, edición de metadatos y eliminación con datos derivados | ✅ |
 | Auditoría de actividad | ✅ |
-| Clasificación documental con TF-IDF + Logistic Regression | 🔜 Fase 2 |
+| Métricas reales del modelo (matriz de confusión, F1 por clase, análisis de umbral) en la app | ✅ |
+| Clasificación documental con TF-IDF + Logistic Regression, umbral de revisión y corrección manual | ✅ |
 | Extracción de entidades (fechas, montos, expedientes, partes) | 🔜 Fase 3 |
 | Dashboard de indicadores y reportes Excel / CSV | 🔜 Fase 3 |
 | Resúmenes con IA (Gemini, proveedor configurable) | 🔜 Fase 4 |
 | Asistente RAG con fuentes y número de página, OCR | 🔜 Fase 5 |
+
+## Modelo de clasificación
+
+TF-IDF (1-2 gramas) + Logistic Regression, entrenado con un [dataset sintético](datasets/synthetic/) de 1 920 documentos en 8 categorías.
+
+| Evaluación | Exactitud | F1 macro |
+|---|---|---|
+| Plantillas no vistas (validación cruzada, métrica principal) | **73,2 %** ± 6,9 | 71,2 % |
+| Con umbral de 0,6: el 60 % se clasifica automáticamente | **94,2 %** | — |
+
+El resto va a revisión humana. Protocolo, errores y limitaciones en [docs/ML_MODEL.md](docs/ML_MODEL.md).
 
 ## Arquitectura
 
@@ -33,13 +45,13 @@ Pensado para el flujo de un centro de arbitraje y conciliación, donde llegan a 
 React + TypeScript (Vite, Tailwind)
         │  REST / JSON + JWT
         ▼
-FastAPI ── services ── pipeline (ThreadPool) ── PyMuPDF
+FastAPI ── services ── pipeline (ThreadPool) ── PyMuPDF ─► scikit-learn
    │                         │
    ▼                         ▼
 PostgreSQL (SQLAlchemy 2 + Alembic)     Almacenamiento de archivos
 ```
 
-- **Backend:** Python 3.12, FastAPI, SQLAlchemy 2, Alembic, PyMuPDF, bcrypt, PyJWT.
+- **Backend:** Python 3.12, FastAPI, SQLAlchemy 2, Alembic, PyMuPDF, scikit-learn, bcrypt, PyJWT.
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS 4, React Router, lucide-react.
 - **Base de datos:** PostgreSQL 17 (SQLite opcional para desarrollo rápido).
 - **Infraestructura:** Docker Compose, GitHub Actions (pruebas sobre PostgreSQL y build del frontend).
@@ -64,7 +76,7 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-34 pruebas cubren autenticación, autorización, aislamiento entre usuarios, validación de archivos, extracción, duplicados, búsqueda, filtros, reprocesamiento, manejo de errores y path traversal. Se ejecutan sobre SQLite en local y sobre PostgreSQL en CI.
+45 pruebas cubren autenticación, autorización, aislamiento entre usuarios, validación de archivos, extracción, duplicados, búsqueda, filtros, reprocesamiento, clasificación, corrección manual, manejo de errores y path traversal. Se ejecutan sobre SQLite en local y sobre PostgreSQL en CI.
 
 ## API
 
@@ -78,6 +90,9 @@ Documentación interactiva en `/docs` (Swagger) con el botón **Authorize** habi
 | GET / PATCH / DELETE | `/api/documents/{id}` | Detalle con texto por página / metadatos / eliminar |
 | GET | `/api/documents/{id}/download` · `/file` | Descarga / vista inline |
 | POST | `/api/documents/{id}/process` | Reprocesar |
+| POST | `/api/documents/{id}/classify` | Ejecutar el clasificador de nuevo |
+| PATCH | `/api/documents/{id}/classification` | Corregir o confirmar la categoría |
+| GET | `/api/classification/metrics` | Métricas de evaluación del modelo |
 | GET | `/api/categories` · `/api/activity` · `/api/health` | Catálogo, auditoría, estado |
 
 ## Seguridad

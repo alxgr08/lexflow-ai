@@ -24,6 +24,16 @@ export interface Category {
   description: string | null
 }
 
+export interface Classification {
+  id: number
+  category: Category | null
+  confidence: number | null
+  top_predictions: { slug: string; confidence: number }[] | null
+  model_version: string
+  manually_corrected: boolean
+  created_at: string
+}
+
 export interface DocumentItem {
   id: number
   title: string
@@ -34,8 +44,10 @@ export interface DocumentItem {
   page_count: number | null
   status: DocumentStatus
   is_scanned: boolean
+  needs_review: boolean
   error_message: string | null
   category: Category | null
+  classification: Classification | null
   owner: { id: number; name: string }
   created_at: string
   updated_at: string
@@ -62,6 +74,7 @@ export interface ProcessingJob {
 export interface DocumentDetail extends DocumentItem {
   pages: DocumentPage[]
   jobs: ProcessingJob[]
+  classifications: Classification[]
 }
 
 export interface Paginated<T> {
@@ -103,8 +116,54 @@ export interface DocumentFilters {
   status?: string
   date_from?: string
   date_to?: string
+  needs_review?: string
   sort?: string
   order?: 'asc' | 'desc'
   page?: number
   page_size?: number
+}
+
+export interface ClassMetrics {
+  label: string
+  precision: number
+  recall: number
+  f1: number
+  support: number
+}
+
+export interface ThresholdRow {
+  threshold: number
+  coverage: number
+  accuracy_above: number | null
+  accuracy_below: number | null
+}
+
+export interface Evaluation {
+  description: string
+  samples: number
+  accuracy: number
+  macro_precision: number
+  macro_recall: number
+  macro_f1: number
+  log_loss: number
+  per_class: ClassMetrics[]
+  confusion_matrix: number[][]
+  threshold_analysis: ThresholdRow[]
+  mean_confidence_correct: number | null
+  mean_confidence_wrong: number | null
+  fold_accuracy_mean?: number
+  fold_accuracy_std?: number
+}
+
+export interface ModelMetrics {
+  model_version: string
+  trained_at: string
+  algorithm: string
+  hyperparameters: { alpha: number; selection: string }
+  dataset: { documents: number; templates: number; synthetic: boolean; vocabulary_size: number; class_counts: Record<string, number> }
+  labels: string[]
+  evaluations: { unseen_templates: Evaluation; random_split: Evaluation }
+  limitations: string[]
+  model_loaded: boolean
+  review_threshold: number
 }

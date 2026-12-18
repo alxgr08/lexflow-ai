@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { FileSearch, FileText, ScanLine, Upload } from 'lucide-react'
+import { AlertCircle, FileSearch, FileText, ScanLine, Upload } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
+import { ConfidenceBadge } from '../components/ClassificationCard'
 import { useToast } from '../components/Toast'
 import UploadPanel from '../components/UploadPanel'
 import { EmptyState, PageHeader, Pagination, Spinner, StatusBadge } from '../components/ui'
@@ -10,7 +11,7 @@ import { formatBytes, formatDateTime, isInProgress, STATUS_LABELS } from '../lib
 import type { Category, DocumentFilters, DocumentItem, DocumentStatus, Paginated } from '../lib/types'
 
 const PAGE_SIZE = 15
-const FILTER_KEYS = ['q', 'category_id', 'status', 'date_from', 'date_to', 'sort', 'order'] as const
+const FILTER_KEYS = ['q', 'category_id', 'status', 'needs_review', 'date_from', 'date_to', 'sort', 'order'] as const
 
 export default function DocumentsPage() {
   const { user } = useAuth()
@@ -173,6 +174,21 @@ export default function DocumentsPage() {
           </div>
           <div className="flex flex-wrap items-end gap-3 sm:col-span-2 lg:col-span-6">
             <div>
+              <label className="label" htmlFor="needs_review">
+                Revisión
+              </label>
+              <select
+                id="needs_review"
+                className="input"
+                value={params.get('needs_review') ?? ''}
+                onChange={(e) => updateParams({ needs_review: e.target.value })}
+              >
+                <option value="">Todos</option>
+                <option value="true">Pendientes de revisión</option>
+                <option value="false">Sin pendientes</option>
+              </select>
+            </div>
+            <div>
               <label className="label" htmlFor="sort">
                 Ordenar por
               </label>
@@ -251,7 +267,17 @@ export default function DocumentsPage() {
                             {d.filename}
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-slate-600">{d.category?.name ?? <span className="text-slate-400">Sin categoría</span>}</td>
+                        <td className="px-4 py-3 text-slate-600">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {d.category?.name ?? <span className="text-slate-400">Sin categoría</span>}
+                            {d.classification && !d.classification.manually_corrected && (
+                              <ConfidenceBadge confidence={d.classification.confidence} needsReview={d.needs_review} />
+                            )}
+                            {d.needs_review && d.status === 'completed' && (
+                              <AlertCircle className="h-4 w-4 text-amber-600" aria-label="Pendiente de revisión" />
+                            )}
+                          </div>
+                        </td>
                         <td className="px-4 py-3">
                           <StatusBadge status={d.status} />
                         </td>

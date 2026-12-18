@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import get_settings
 from app.core.errors import AppError, NotFoundError
-from app.models import Category, Document, DocumentStatus, User
+from app.models import Document, DocumentStatus, User
 from app.schemas.document import DocumentUpdate, SortField, UploadItemResult
 from app.services import storage
 from app.services.activity import Action, log_activity
@@ -33,7 +33,9 @@ def get_document_for_user(db: Session, document_id: int, user: User, *, detail: 
     """Load a document the user may access. Others' documents look like 404."""
     stmt = select(Document).where(Document.id == document_id)
     if detail:
-        stmt = stmt.options(selectinload(Document.pages), selectinload(Document.jobs))
+        stmt = stmt.options(
+            selectinload(Document.pages), selectinload(Document.jobs), selectinload(Document.classifications)
+        )
     document = db.scalar(stmt)
     if document is None or (not user.is_admin and document.user_id != user.id):
         raise NotFoundError("Documento no encontrado")
@@ -131,8 +133,9 @@ def build_list_query(
     date_from: date | None,
     date_to: date | None,
     owner_id: int | None,
+    needs_review: bool | None = None,
 ) -> Select:
-    stmt = select(Document)
+    stmt = select(Document).options(selectinload(Document.classifications))
     if not user.is_admin:
         stmt = stmt.where(Document.user_id == user.id)
     elif owner_id is not None:
@@ -150,6 +153,8 @@ def build_list_query(
         stmt = stmt.where(Document.category_id == category_id)
     if status is not None:
         stmt = stmt.where(Document.status == status)
+    if needs_review is not None:
+        stmt = stmt.where(Document.needs_review.is_(needs_review))
     if date_from is not None:
         stmt = stmt.where(Document.created_at >= datetime.combine(date_from, time.min, tzinfo=UTC))
     if date_to is not None:
@@ -173,8 +178,6 @@ def update_document(db: Session, document: Document, data: DocumentUpdate, user:
     changes = data.model_dump(exclude_unset=True)
     if "title" in changes and not changes["title"]:
         raise AppError(422, "invalid_title", "El título no puede estar vacío")
-    if changes.get("category_id") is not None and db.get(Category, changes["category_id"]) is None:
-        raise AppError(422, "invalid_category", "La categoría no existe")
     for field, value in changes.items():
         setattr(document, field, value)
     log_activity(

@@ -1,0 +1,457 @@
+{
+  "model_version": "tfidf-logreg-20261218-9effd789",
+  "trained_at": "2026-12-18T22:08:51.063579+00:00",
+  "algorithm": "TF-IDF (1-2 gramas, sublinear tf) + Logistic Regression multinomial (class_weight=balanced)",
+  "hyperparameters": {
+    "alpha": 0.001,
+    "alpha_grid": [
+      0.001,
+      0.003,
+      0.01,
+      0.03,
+      0.1,
+      0.3,
+      1.0
+    ],
+    "selection": "GridSearchCV con GroupKFold(3) por plantilla, métrica log-loss"
+  },
+  "dataset": {
+    "path": "datasets/synthetic/documents.csv",
+    "sha256_prefix": "9effd789",
+    "documents": 1920,
+    "templates": 32,
+    "synthetic": true,
+    "class_counts": {
+      "acta": 240,
+      "administrativo": 240,
+      "contrato": 240,
+      "informe": 240,
+      "otros": 240,
+      "resolucion": 240,
+      "solicitud_arbitraje": 240,
+      "solicitud_conciliacion": 240
+    },
+    "vocabulary_size": 6851
+  },
+  "labels": [
+    "acta",
+    "administrativo",
+    "contrato",
+    "informe",
+    "otros",
+    "resolucion",
+    "solicitud_arbitraje",
+    "solicitud_conciliacion"
+  ],
+  "evaluations": {
+    "unseen_templates": {
+      "description": "Validación cruzada dejando fuera una plantilla por categoría en cada pliegue (4 pliegues). Cada documento se predice con un modelo que nunca vio su plantilla.",
+      "folds": [
+        {
+          "fold": 0,
+          "alpha": 0.001,
+          "accuracy": 0.8271
+        },
+        {
+          "fold": 1,
+          "alpha": 0.001,
+          "accuracy": 0.6375
+        },
+        {
+          "fold": 2,
+          "alpha": 0.003,
+          "accuracy": 0.7521
+        },
+        {
+          "fold": 3,
+          "alpha": 0.001,
+          "accuracy": 0.7104
+        }
+      ],
+      "fold_accuracy_mean": 0.7318,
+      "fold_accuracy_std": 0.0686,
+      "samples": 1920,
+      "accuracy": 0.7318,
+      "macro_precision": 0.7646,
+      "macro_recall": 0.7318,
+      "macro_f1": 0.7122,
+      "log_loss": 0.7367,
+      "per_class": [
+        {
+          "label": "acta",
+          "precision": 0.821,
+          "recall": 0.7833,
+          "f1": 0.8017,
+          "support": 240
+        },
+        {
+          "label": "administrativo",
+          "precision": 0.4723,
+          "recall": 0.9583,
+          "f1": 0.6327,
+          "support": 240
+        },
+        {
+          "label": "contrato",
+          "precision": 1.0,
+          "recall": 0.975,
+          "f1": 0.9873,
+          "support": 240
+        },
+        {
+          "label": "informe",
+          "precision": 0.8462,
+          "recall": 0.5042,
+          "f1": 0.6319,
+          "support": 240
+        },
+        {
+          "label": "otros",
+          "precision": 0.6061,
+          "recall": 0.1667,
+          "f1": 0.2614,
+          "support": 240
+        },
+        {
+          "label": "resolucion",
+          "precision": 0.8508,
+          "recall": 0.6417,
+          "f1": 0.7316,
+          "support": 240
+        },
+        {
+          "label": "solicitud_arbitraje",
+          "precision": 0.7234,
+          "recall": 0.9917,
+          "f1": 0.8366,
+          "support": 240
+        },
+        {
+          "label": "solicitud_conciliacion",
+          "precision": 0.7968,
+          "recall": 0.8333,
+          "f1": 0.8147,
+          "support": 240
+        }
+      ],
+      "confusion_matrix": [
+        [
+          188,
+          0,
+          0,
+          3,
+          0,
+          1,
+          0,
+          48
+        ],
+        [
+          0,
+          230,
+          0,
+          0,
+          9,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          2,
+          234,
+          0,
+          4,
+          0,
+          0,
+          0
+        ],
+        [
+          6,
+          45,
+          0,
+          121,
+          11,
+          24,
+          31,
+          2
+        ],
+        [
+          1,
+          181,
+          0,
+          3,
+          40,
+          2,
+          13,
+          0
+        ],
+        [
+          34,
+          23,
+          0,
+          16,
+          0,
+          154,
+          13,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          238,
+          1
+        ],
+        [
+          0,
+          5,
+          0,
+          0,
+          2,
+          0,
+          33,
+          200
+        ]
+      ],
+      "threshold_analysis": [
+        {
+          "threshold": 0.3,
+          "coverage": 0.9328,
+          "accuracy_above": 0.7688,
+          "accuracy_below": 0.2171
+        },
+        {
+          "threshold": 0.4,
+          "coverage": 0.8167,
+          "accuracy_above": 0.8259,
+          "accuracy_below": 0.3125
+        },
+        {
+          "threshold": 0.5,
+          "coverage": 0.7047,
+          "accuracy_above": 0.8884,
+          "accuracy_below": 0.358
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.5984,
+          "accuracy_above": 0.9417,
+          "accuracy_below": 0.4189
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.5031,
+          "accuracy_above": 0.9762,
+          "accuracy_below": 0.4843
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.4021,
+          "accuracy_above": 1.0,
+          "accuracy_below": 0.5514
+        }
+      ],
+      "mean_confidence_correct": 0.7646,
+      "mean_confidence_wrong": 0.4297
+    },
+    "random_split": {
+      "description": "División aleatoria estratificada 80/20 (mismas plantillas en entrenamiento y prueba).",
+      "train_samples": 1536,
+      "samples": 384,
+      "accuracy": 1.0,
+      "macro_precision": 1.0,
+      "macro_recall": 1.0,
+      "macro_f1": 1.0,
+      "log_loss": 0.0036,
+      "per_class": [
+        {
+          "label": "acta",
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 48
+        },
+        {
+          "label": "administrativo",
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 48
+        },
+        {
+          "label": "contrato",
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 48
+        },
+        {
+          "label": "informe",
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 48
+        },
+        {
+          "label": "otros",
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 48
+        },
+        {
+          "label": "resolucion",
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 48
+        },
+        {
+          "label": "solicitud_arbitraje",
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 48
+        },
+        {
+          "label": "solicitud_conciliacion",
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 48
+        }
+      ],
+      "confusion_matrix": [
+        [
+          48,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          48,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          48,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          48,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          48,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          48,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          48,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          48
+        ]
+      ],
+      "threshold_analysis": [
+        {
+          "threshold": 0.3,
+          "coverage": 1.0,
+          "accuracy_above": 1.0,
+          "accuracy_below": null
+        },
+        {
+          "threshold": 0.4,
+          "coverage": 1.0,
+          "accuracy_above": 1.0,
+          "accuracy_below": null
+        },
+        {
+          "threshold": 0.5,
+          "coverage": 1.0,
+          "accuracy_above": 1.0,
+          "accuracy_below": null
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 1.0,
+          "accuracy_above": 1.0,
+          "accuracy_below": null
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 1.0,
+          "accuracy_above": 1.0,
+          "accuracy_below": null
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.9974,
+          "accuracy_above": 1.0,
+          "accuracy_below": 1.0
+        }
+      ],
+      "mean_confidence_correct": 0.9966,
+      "mean_confidence_wrong": null
+    }
+  },
+  "limitations": [
+    "Dataset sintético generado por plantillas: las métricas sobreestiman el rendimiento con documentos reales.",
+    "La división aleatoria llega a ~100 % porque comparte plantillas con el entrenamiento; no es una cifra representativa.",
+    "No es un clasificador validado para producción; requiere documentos reales etiquetados para validarse.",
+    "Solo considera el texto; documentos escaneados sin OCR no pueden clasificarse."
+  ]
+}

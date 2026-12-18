@@ -124,26 +124,20 @@ def test_search_by_content_and_filters(client, register, upload):
     assert paged["total"] == 2 and len(paged["items"]) == 1
 
 
-def test_update_metadata_and_category(client, register, upload):
+def test_update_metadata(client, register, upload):
     headers = register()
     doc_id = upload(headers, make_pdf(CONTRACT))["results"][0]["document"]["id"]
-    category = client.get("/api/categories", headers=headers).json()[0]
-
     res = client.patch(
         f"/api/documents/{doc_id}",
         headers=headers,
-        json={"title": "Contrato de servicios", "description": "Versión firmada", "category_id": category["id"]},
+        json={"title": "Contrato de servicios", "description": "Versión firmada"},
     )
     assert res.status_code == 200
     assert res.json()["title"] == "Contrato de servicios"
-    assert res.json()["category"]["slug"] == category["slug"]
+    assert res.json()["description"] == "Versión firmada"
 
-    filtered = client.get("/api/documents", headers=headers, params={"category_id": category["id"]}).json()
-    assert filtered["total"] == 1
-
-    bad = client.patch(f"/api/documents/{doc_id}", headers=headers, json={"category_id": 9999})
-    assert bad.status_code == 422
-
+    empty = client.patch(f"/api/documents/{doc_id}", headers=headers, json={"title": "   "})
+    assert empty.status_code == 422
 
 def test_download_returns_original_file(client, register, upload):
     headers = register()

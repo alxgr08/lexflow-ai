@@ -2,13 +2,16 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     DateTime,
+    Float,
     ForeignKey,
     Integer,
     String,
     Text,
     UniqueConstraint,
+    false,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -49,6 +52,7 @@ class Document(TimestampMixin, Base):
 
     status: Mapped[str] = mapped_column(String(20), default=DocumentStatus.PENDING, index=True)
     is_scanned: Mapped[bool] = mapped_column(Boolean, default=False)
+    needs_review: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), index=True)
     extracted_text: Mapped[str | None] = mapped_column(Text)
     error_message: Mapped[str | None] = mapped_column(String(500))
 
@@ -71,6 +75,17 @@ class Document(TimestampMixin, Base):
         passive_deletes=True,
         order_by="ProcessingJob.id.desc()",
     )
+    classifications: Mapped[list["Classification"]] = relationship(
+        back_populates="document",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="Classification.id.desc()",
+    )
+
+    @property
+    def classification(self) -> "Classification | None":
+        """Most recent classification event (model prediction or manual correction)."""
+        return self.classifications[0] if self.classifications else None
 
 
 class DocumentPage(Base):
@@ -104,3 +119,23 @@ class ProcessingJob(TimestampMixin, Base):
     duration_ms: Mapped[int | None] = mapped_column(Integer)
 
     document: Mapped[Document] = relationship(back_populates="jobs")
+
+
+class Classification(TimestampMixin, Base):
+    """One categorization event: a model prediction or a manual correction."""
+
+    __tablename__ = "classifications"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), index=True
+    )
+    category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id", ondelete="SET NULL"))
+    confidence: Mapped[float | None] = mapped_column(Float)
+    top_predictions: Mapped[list | None] = mapped_column(JSON)
+    model_version: Mapped[str] = mapped_column(String(80))
+    manually_corrected: Mapped[bool] = mapped_column(Boolean, default=False)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+    document: Mapped[Document] = relationship(back_populates="classifications")
+    category: Mapped[Category | None] = relationship(lazy="joined")

@@ -6,6 +6,7 @@ import { ToastProvider } from './components/Toast'
 import { Spinner } from './components/ui'
 import ActivityPage from './pages/ActivityPage'
 import AuthPage from './pages/AuthPage'
+import ClassificationPage from './pages/ClassificationPage'
 import DocumentDetailPage from './pages/DocumentDetailPage'
 import DocumentsPage from './pages/DocumentsPage'
 
@@ -34,6 +35,7 @@ export default function App() {
             >
               <Route path="/documentos" element={<DocumentsPage />} />
               <Route path="/documentos/:id" element={<DocumentDetailPage />} />
+              <Route path="/clasificacion" element={<ClassificationPage />} />
               <Route path="/actividad" element={<ActivityPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/documentos" replace />} />

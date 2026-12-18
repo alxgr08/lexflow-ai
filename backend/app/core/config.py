@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     processing_workers: int = Field(default=2, ge=1, le=8)
     max_processing_attempts: int = Field(default=3, ge=1, le=10)
 
+    classification_threshold: float = Field(default=0.6, ge=0.0, le=1.0)
+    min_classification_chars: int = Field(default=80, ge=0)
+
     admin_email: str | None = None
     admin_password: str | None = None
     admin_name: str = "Administrador"

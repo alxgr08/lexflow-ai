@@ -11,6 +11,8 @@ class Action:
     DELETE = "document.delete"
     PROCESS = "document.process"
     REPROCESS = "document.reprocess"
+    CLASSIFY = "document.classify"
+    CORRECT = "classification.correct"
 
 
 def log_activity(

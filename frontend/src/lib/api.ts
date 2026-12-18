@@ -1,9 +1,11 @@
 import type {
   ActivityItem,
   Category,
+  Classification,
   DocumentDetail,
   DocumentFilters,
   DocumentItem,
+  ModelMetrics,
   Paginated,
   TokenResponse,
   UploadResponse,
@@ -113,13 +115,24 @@ export const api = {
 
   getDocument: (id: number) => request<DocumentDetail>(`/api/documents/${id}`),
 
-  updateDocument: (id: number, data: { title?: string; description?: string | null; category_id?: number | null }) =>
+  updateDocument: (id: number, data: { title?: string; description?: string | null }) =>
     request<DocumentItem>(`/api/documents/${id}`, { method: 'PATCH', body: data }),
 
   deleteDocument: (id: number) => request<void>(`/api/documents/${id}`, { method: 'DELETE' }),
 
   reprocessDocument: (id: number) =>
     request<DocumentItem>(`/api/documents/${id}/process`, { method: 'POST' }),
+
+  classifyDocument: (id: number) =>
+    request<Classification>(`/api/documents/${id}/classify`, { method: 'POST' }),
+
+  correctClassification: (id: number, categoryId: number) =>
+    request<Classification>(`/api/documents/${id}/classification`, {
+      method: 'PATCH',
+      body: { category_id: categoryId },
+    }),
+
+  modelMetrics: () => request<ModelMetrics>('/api/classification/metrics'),
 
   activity: (page: number, pageSize = 20) =>
     request<Paginated<ActivityItem>>(`/api/activity${query({ page, page_size: pageSize })}`),

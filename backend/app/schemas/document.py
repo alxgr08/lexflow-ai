@@ -13,6 +13,25 @@ class CategoryOut(ORMModel):
     description: str | None
 
 
+class TopPrediction(BaseModel):
+    slug: str
+    confidence: float
+
+
+class ClassificationOut(ORMModel):
+    id: int
+    category: CategoryOut | None
+    confidence: float | None
+    top_predictions: list[TopPrediction] | None
+    model_version: str
+    manually_corrected: bool
+    created_at: datetime
+
+
+class ClassificationCorrection(BaseModel):
+    category_id: int
+
+
 class OwnerOut(ORMModel):
     id: int
     name: str
@@ -28,8 +47,10 @@ class DocumentOut(ORMModel):
     page_count: int | None
     status: str
     is_scanned: bool
+    needs_review: bool
     error_message: str | None
     category: CategoryOut | None
+    classification: ClassificationOut | None
     owner: OwnerOut
     created_at: datetime
     updated_at: datetime
@@ -56,12 +77,12 @@ class JobOut(ORMModel):
 class DocumentDetail(DocumentOut):
     pages: list[PageOut]
     jobs: list[JobOut]
+    classifications: list[ClassificationOut]
 
 
 class DocumentUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = Field(default=None, max_length=2000)
-    category_id: int | None = None
 
     @field_validator("title")
     @classmethod
