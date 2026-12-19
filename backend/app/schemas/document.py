@@ -1,6 +1,8 @@
 from datetime import datetime
 from typing import Literal
 
+from app.ml.entities import EntityType
+
 from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.common import ORMModel
@@ -105,3 +107,31 @@ class UploadResponse(BaseModel):
 
 
 SortField = Literal["created_at", "title", "file_size", "status", "page_count"]
+
+
+EntityTypeName = Literal["person", "organization", "date", "amount", "case_number", "email", "reference"]
+assert set(EntityTypeName.__args__) == set(EntityType.ALL)
+
+
+class EntityOut(ORMModel):
+    id: int
+    document_id: int
+    entity_type: str
+    value: str
+    normalized_value: str
+    page_number: int | None
+    occurrences: int
+    source: str
+    verified: bool
+
+
+class EntityCreate(BaseModel):
+    entity_type: EntityTypeName
+    value: str = Field(min_length=1, max_length=500)
+    page_number: int | None = Field(default=None, ge=1)
+
+
+class EntityUpdate(BaseModel):
+    entity_type: EntityTypeName | None = None
+    value: str | None = Field(default=None, min_length=1, max_length=500)
+    verified: bool | None = None

@@ -1,15 +1,23 @@
 import type {
   ActivityItem,
   Category,
+  CategoryCount,
   Classification,
+  ConfidenceBin,
+  DashboardFilters,
+  DashboardStats,
   DocumentDetail,
   DocumentFilters,
   DocumentItem,
+  EntityType,
+  ExtractedEntity,
   ModelMetrics,
   Paginated,
+  TimelinePoint,
   TokenResponse,
   UploadResponse,
   User,
+  UserSummary,
 } from './types'
 
 const BASE: string = import.meta.env.VITE_API_URL ?? ''
@@ -137,6 +145,37 @@ export const api = {
   activity: (page: number, pageSize = 20) =>
     request<Paginated<ActivityItem>>(`/api/activity${query({ page, page_size: pageSize })}`),
 
+  listEntities: (documentId: number) => request<ExtractedEntity[]>(`/api/documents/${documentId}/entities`),
+
+  addEntity: (documentId: number, data: { entity_type: EntityType; value: string; page_number?: number | null }) =>
+    request<ExtractedEntity>(`/api/documents/${documentId}/entities`, { method: 'POST', body: data }),
+
+  updateEntity: (id: number, data: { entity_type?: EntityType; value?: string; verified?: boolean }) =>
+    request<ExtractedEntity>(`/api/entities/${id}`, { method: 'PATCH', body: data }),
+
+  deleteEntity: (id: number) => request<void>(`/api/entities/${id}`, { method: 'DELETE' }),
+
+  dashboardStats: (f: DashboardFilters) => request<DashboardStats>(`/api/dashboard/stats${query({ ...f })}`),
+
+  dashboardCategories: (f: DashboardFilters) =>
+    request<CategoryCount[]>(`/api/dashboard/categories${query({ ...f })}`),
+
+  dashboardTimeline: (f: DashboardFilters, granularity: 'day' | 'week' | 'month') =>
+    request<TimelinePoint[]>(`/api/dashboard/timeline${query({ ...f, granularity })}`),
+
+  dashboardConfidence: (f: DashboardFilters) =>
+    request<ConfidenceBin[]>(`/api/dashboard/confidence${query({ ...f })}`),
+
+  users: () => request<UserSummary[]>('/api/users'),
+
+  /** Downloads an Excel or CSV report built from the given filters. */
+  downloadReport: async (format: 'excel' | 'csv', filters: Record<string, string | undefined>): Promise<void> => {
+    const res = await send(`/api/reports/${format}${query(filters)}`)
+    const disposition = res.headers.get('Content-Disposition') ?? ''
+    const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `lexflow-reporte.${format === 'excel' ? 'xlsx' : 'csv'}`
+    saveBlob(await res.blob(), filename)
+  },
+
   /** Fetches the PDF with the auth header and returns a temporary object URL. */
   documentFileUrl: async (id: number): Promise<string> => {
     const res = await send(`/api/documents/${id}/file`)
@@ -145,13 +184,17 @@ export const api = {
 
   downloadDocument: async (id: number, filename: string): Promise<void> => {
     const res = await send(`/api/documents/${id}/download`)
-    const url = URL.createObjectURL(await res.blob())
-    const link = document.createElement('a')
-    link.href = url
-    link.download = filename
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    URL.revokeObjectURL(url)
+    saveBlob(await res.blob(), filename)
   },
+}
+
+function saveBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
 }

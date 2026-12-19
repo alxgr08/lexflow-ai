@@ -2,13 +2,14 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AlertTriangle, ArrowLeft, Download, FileText, Loader2, RefreshCw, Save, ScanLine, Trash2 } from 'lucide-react'
 import ClassificationCard from '../components/ClassificationCard'
+import EntitiesPanel from '../components/EntitiesPanel'
 import { useToast } from '../components/Toast'
 import { ConfirmDialog, EmptyState, PageHeader, Spinner, StatusBadge } from '../components/ui'
 import { api, ApiError } from '../lib/api'
 import { formatBytes, formatDateTime, isInProgress } from '../lib/format'
 import type { Category, DocumentDetail } from '../lib/types'
 
-type Tab = 'text' | 'pdf' | 'jobs'
+type Tab = 'entities' | 'text' | 'pdf' | 'jobs'
 
 function PdfViewer({ documentId }: { documentId: number }) {
   const [url, setUrl] = useState<string | null>(null)
@@ -41,7 +42,7 @@ export default function DocumentDetailPage() {
   const [doc, setDoc] = useState<DocumentDetail | null>(null)
   const [categories, setCategories] = useState<Category[]>([])
   const [notFound, setNotFound] = useState(false)
-  const [tab, setTab] = useState<Tab>('text')
+  const [tab, setTab] = useState<Tab>('entities')
   const [form, setForm] = useState({ title: '', description: '' })
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -135,11 +136,16 @@ export default function DocumentDetailPage() {
   }
 
   const tabClass = (t: Tab) =>
-    `px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors ${
+    `whitespace-nowrap px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors ${
       tab === t ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-700'
     }`
 
   const pagesNeedingOcr = doc.pages.filter((p) => p.needs_ocr).length
+
+  const goToPage = (page: number) => {
+    setTab('text')
+    requestAnimationFrame(() => document.getElementById(`page-${page}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
 
   return (
     <div>
@@ -247,7 +253,15 @@ export default function DocumentDetailPage() {
         </div>
 
         <div className="card xl:col-span-2">
-          <div className="flex border-b border-slate-200 px-2" role="tablist">
+          <div className="flex overflow-x-auto border-b border-slate-200 px-2" role="tablist">
+            <button
+              role="tab"
+              aria-selected={tab === 'entities'}
+              className={tabClass('entities')}
+              onClick={() => setTab('entities')}
+            >
+              Datos extraídos
+            </button>
             <button role="tab" aria-selected={tab === 'text'} className={tabClass('text')} onClick={() => setTab('text')}>
               Texto extraído
             </button>
@@ -259,6 +273,15 @@ export default function DocumentDetailPage() {
             </button>
           </div>
 
+          {tab === 'entities' && (
+            <EntitiesPanel
+              documentId={doc.id}
+              version={doc.processed_at ?? ''}
+              ready={doc.status === 'completed'}
+              onGoToPage={goToPage}
+            />
+          )}
+
           {tab === 'text' &&
             (inProgress ? (
               <Spinner label="Extrayendo texto…" />
@@ -267,7 +290,7 @@ export default function DocumentDetailPage() {
             ) : (
               <div className="max-h-[75vh] divide-y divide-slate-100 overflow-y-auto">
                 {doc.pages.map((p) => (
-                  <section key={p.page_number} className="p-4">
+                  <section key={p.page_number} id={`page-${p.page_number}`} className="scroll-mt-2 p-4">
                     <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">
                       Página {p.page_number}
                       <span className="font-normal normal-case">· {p.char_count} caracteres</span>

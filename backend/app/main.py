@@ -5,11 +5,12 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import auth, classification, documents, system
+from app.api.routes import analytics, auth, classification, documents, entities, system
 from app.core.config import get_settings
 from app.core.database import SessionLocal
 from app.core.errors import register_exception_handlers
 from app.ml.classifier import get_classifier
+from app.ml.entities import get_nlp
 from app.services import pipeline
 from app.services.seed import run_seed
 
@@ -20,7 +21,8 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     with SessionLocal() as db:
         run_seed(db)
-    get_classifier()  # load the model once at startup, not on the first request
+    get_classifier()  # load the models once at startup, not on the first request
+    get_nlp()
     pipeline.resume_pending()
     yield
     pipeline.shutdown()
@@ -46,6 +48,8 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(documents.router)
     app.include_router(classification.router)
+    app.include_router(entities.router)
+    app.include_router(analytics.router)
     app.include_router(system.router)
     return app
 

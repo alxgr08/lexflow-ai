@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { AlertCircle, FileSearch, FileText, ScanLine, Upload } from 'lucide-react'
+import { AlertCircle, FileSearch, FileSpreadsheet, FileText, Loader2, ScanLine, Upload } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { ConfidenceBadge } from '../components/ClassificationCard'
 import { useToast } from '../components/Toast'
@@ -21,6 +21,7 @@ export default function DocumentsPage() {
   const [categories, setCategories] = useState<Category[]>([])
   const [showUpload, setShowUpload] = useState(false)
   const [search, setSearch] = useState(params.get('q') ?? '')
+  const [exporting, setExporting] = useState(false)
 
   const page = Number(params.get('page') ?? '1')
   const filters: DocumentFilters = {
@@ -80,6 +81,21 @@ export default function DocumentsPage() {
     return () => clearInterval(id)
   }, [hasInProgress, load])
 
+  const exportExcel = async () => {
+    setExporting(true)
+    try {
+      const reportFilters = Object.fromEntries(
+        FILTER_KEYS.filter((k) => k !== 'sort' && k !== 'order').map((k) => [k, params.get(k) ?? undefined]),
+      )
+      await api.downloadReport('excel', reportFilters)
+      notify('success', 'Reporte Excel generado con los filtros actuales')
+    } catch (err) {
+      notify('error', err instanceof ApiError ? err.message : 'No se pudo generar el reporte')
+    } finally {
+      setExporting(false)
+    }
+  }
+
   const hasFilters = FILTER_KEYS.some((k) => k !== 'sort' && k !== 'order' && params.get(k))
 
   return (
@@ -89,10 +105,21 @@ export default function DocumentsPage() {
         title="Documentos"
         subtitle={user?.role === 'admin' ? 'Todos los documentos del sistema' : 'Tus documentos cargados'}
         action={
-          <button className="btn-primary" onClick={() => setShowUpload((v) => !v)}>
-            <Upload className="h-4 w-4" />
-            Cargar PDF
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              className="btn-secondary"
+              onClick={exportExcel}
+              disabled={exporting || !data?.total}
+              title="Exportar a Excel los documentos que coinciden con los filtros"
+            >
+              {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}
+              Exportar
+            </button>
+            <button className="btn-primary" onClick={() => setShowUpload((v) => !v)}>
+              <Upload className="h-4 w-4" />
+              Cargar PDF
+            </button>
+          </div>
         }
       />
 
@@ -107,7 +134,7 @@ export default function DocumentsPage() {
             <input
               id="q"
               className="input"
-              placeholder="Título, nombre de archivo o contenido"
+              placeholder="Título, contenido, monto, expediente…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />

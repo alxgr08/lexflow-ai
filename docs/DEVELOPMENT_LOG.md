@@ -68,8 +68,42 @@
 - La clase "Otros" tiene un recall bajo (16,7 %) con plantillas nuevas.
 - No hay reentrenamiento a partir de las correcciones manuales.
 
+## Fase 3 — Extracción de datos, dashboard y reportes (2026-12-18)
+
+### Decisiones
+
+- **Extracción híbrida.** Se usan expresiones regulares para los formatos fijos y spaCy para los nombres. Una primera prueba de spaCy sin filtrar devolvió "Convenio", "PRIMERA" y "S/" como personas, con una precisión de 49 % en personas y de 5 % en organizaciones. Con filtros de reglas y regex de razón social, el F1 llegó a 87,8 % y 92,7 % ([detalle](ENTITY_EXTRACTION.md)).
+- **Modelo `es_core_news_sm`** (unos 13 MB, CPU, gratuito), fijado por URL y hash en `requirements.txt` para que el build sea reproducible.
+- **Las decisiones humanas sobreviven al reprocesamiento**, igual que en la clasificación: los datos verificados, corregidos o añadidos se conservan y los descartados no reaparecen.
+- **Indicadores con SQL agregado** (`COUNT`, `AVG`, `GROUP BY`) sobre los documentos visibles para cada usuario. La agrupación por periodo usa `date_trunc` en PostgreSQL y `strftime` en SQLite, y los periodos vacíos se rellenan.
+- **Reportes con pandas + openpyxl.** Los reportes usan la misma consulta que la lista de documentos, así que respetan los mismos filtros y permisos. Las fechas se exportan en hora de Lima, y el CSV lleva BOM para que Excel muestre bien las tildes.
+- **Recharts se carga bajo demanda** solo en el dashboard. El bundle inicial bajó de 796 KB a 330 KB.
+
+### Completado
+
+- Tabla `extracted_entities` (migración `094d48afb43e`) y paso del pipeline.
+- Endpoints para listar, añadir, corregir, verificar y descartar datos, con auditoría.
+- La búsqueda también encuentra coincidencias en los datos extraídos.
+- Endpoints del dashboard (indicadores, categorías, serie temporal, histograma de confianza) y lista de usuarios para el administrador.
+- Reporte Excel de 4 hojas (Documentos, Datos extraídos, Indicadores, Por categoría) y CSV.
+- Frontend:
+  - pestaña *Datos extraídos* agrupada por tipo, con enlace a la página del texto;
+  - página *Dashboard* con filtros, 6 indicadores, 4 gráficos con tooltip y vista en tabla;
+  - exportación desde la lista de documentos.
+
+### Pruebas (resultado real)
+
+- `pytest` sobre SQLite y PostgreSQL 17: **61 passed** en ambos.
+- Migración aplicada sobre la base PostgreSQL del entorno Docker.
+- Prueba en Docker con 8 PDF sintéticos (uno por categoría): 27 datos extraídos, Excel con las 4 hojas y CSV correctos.
+- Capturas en Edge headless (escritorio y móvil).
+
+### Pendiente o limitaciones
+
+- La evaluación de personas y organizaciones usa un corpus sintético; con documentos reales las cifras serían menores.
+- El modelo `sm` de spaCy prioriza el tamaño y la velocidad. `es_core_news_md` o un modelo ajustado mejorarían el recall de personas.
+
 ## Próximas fases
 
-3. Extracción de entidades, dashboard y reportes Excel / CSV.
 4. Resúmenes con IA mediante una capa de proveedor (Gemini primero, luego OpenAI o Anthropic).
 5. RAG con embeddings y fuentes, OCR, despliegue y documentación final.

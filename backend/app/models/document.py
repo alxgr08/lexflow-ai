@@ -81,6 +81,12 @@ class Document(TimestampMixin, Base):
         passive_deletes=True,
         order_by="Classification.id.desc()",
     )
+    entities: Mapped[list["ExtractedEntity"]] = relationship(
+        back_populates="document",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="ExtractedEntity.id",
+    )
 
     @property
     def classification(self) -> "Classification | None":
@@ -139,3 +145,23 @@ class Classification(TimestampMixin, Base):
 
     document: Mapped[Document] = relationship(back_populates="classifications")
     category: Mapped[Category | None] = relationship(lazy="joined")
+
+class ExtractedEntity(TimestampMixin, Base):
+    """A piece of structured information found in a document (or added by a user)."""
+
+    __tablename__ = "extracted_entities"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), index=True
+    )
+    entity_type: Mapped[str] = mapped_column(String(20), index=True)
+    value: Mapped[str] = mapped_column(String(500))
+    normalized_value: Mapped[str] = mapped_column(String(500), index=True)
+    page_number: Mapped[int | None] = mapped_column(Integer)
+    occurrences: Mapped[int] = mapped_column(Integer, default=1)
+    source: Mapped[str] = mapped_column(String(10), default="auto")  # auto | user
+    verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    dismissed: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    document: Mapped[Document] = relationship(back_populates="entities")

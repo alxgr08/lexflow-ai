@@ -23,8 +23,9 @@ Pensado para el flujo de un centro de arbitraje y conciliación, donde llegan a 
 | Auditoría de actividad | ✅ |
 | Métricas reales del modelo (matriz de confusión, F1 por clase, análisis de umbral) en la app | ✅ |
 | Clasificación documental con TF-IDF + Logistic Regression, umbral de revisión y corrección manual | ✅ |
-| Extracción de entidades (fechas, montos, expedientes, partes) | 🔜 Fase 3 |
-| Dashboard de indicadores y reportes Excel / CSV | 🔜 Fase 3 |
+| Extracción de datos (personas, organizaciones, fechas, montos, expedientes, correos, referencias) con regex + spaCy, revisable por el usuario | ✅ |
+| Dashboard con indicadores reales, filtros y gráficos (Recharts) | ✅ |
+| Reportes Excel (4 hojas) y CSV con los mismos filtros de la lista | ✅ |
 | Resúmenes con IA (Gemini, proveedor configurable) | 🔜 Fase 4 |
 | Asistente RAG con fuentes y número de página, OCR | 🔜 Fase 5 |
 
@@ -39,20 +40,31 @@ TF-IDF (1-2 gramas) + Logistic Regression, entrenado con un [dataset sintético]
 
 El resto va a revisión humana. Protocolo, errores y limitaciones en [docs/ML_MODEL.md](docs/ML_MODEL.md).
 
+## Extracción de datos
+
+Expresiones regulares para los formatos fijos y NER de spaCy filtrado por reglas para nombres. Evaluado sobre 400 documentos sintéticos:
+
+| Tipo | F1 spaCy sin filtrar | F1 híbrido |
+|---|---|---|
+| Personas | 62,3 % | **87,8 %** |
+| Organizaciones | 6,9 % | **92,7 %** |
+
+Detalle en [docs/ENTITY_EXTRACTION.md](docs/ENTITY_EXTRACTION.md).
+
 ## Arquitectura
 
 ```text
 React + TypeScript (Vite, Tailwind)
         │  REST / JSON + JWT
         ▼
-FastAPI ── services ── pipeline (ThreadPool) ── PyMuPDF ─► scikit-learn
+FastAPI ── services ── pipeline (ThreadPool) ── PyMuPDF ─► scikit-learn ─► spaCy + regex
    │                         │
    ▼                         ▼
 PostgreSQL (SQLAlchemy 2 + Alembic)     Almacenamiento de archivos
 ```
 
-- **Backend:** Python 3.12, FastAPI, SQLAlchemy 2, Alembic, PyMuPDF, scikit-learn, bcrypt, PyJWT.
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS 4, React Router, lucide-react.
+- **Backend:** Python 3.12, FastAPI, SQLAlchemy 2, Alembic, PyMuPDF, scikit-learn, spaCy, pandas + openpyxl, bcrypt, PyJWT.
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS 4, React Router, Recharts, lucide-react.
 - **Base de datos:** PostgreSQL 17 (SQLite opcional para desarrollo rápido).
 - **Infraestructura:** Docker Compose, GitHub Actions (pruebas sobre PostgreSQL y build del frontend).
 
@@ -76,7 +88,7 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-45 pruebas cubren autenticación, autorización, aislamiento entre usuarios, validación de archivos, extracción, duplicados, búsqueda, filtros, reprocesamiento, clasificación, corrección manual, manejo de errores y path traversal. Se ejecutan sobre SQLite en local y sobre PostgreSQL en CI.
+61 pruebas cubren autenticación, autorización, aislamiento entre usuarios, validación de archivos, extracción de texto y de datos, duplicados, búsqueda, filtros, reprocesamiento, clasificación, correcciones manuales que sobreviven al reprocesamiento, dashboard, reportes, manejo de errores y path traversal. Se ejecutan sobre SQLite en local y sobre PostgreSQL en CI.
 
 ## API
 
@@ -93,6 +105,10 @@ Documentación interactiva en `/docs` (Swagger) con el botón **Authorize** habi
 | POST | `/api/documents/{id}/classify` | Ejecutar el clasificador de nuevo |
 | PATCH | `/api/documents/{id}/classification` | Corregir o confirmar la categoría |
 | GET | `/api/classification/metrics` | Métricas de evaluación del modelo |
+| GET / POST | `/api/documents/{id}/entities` | Datos extraídos / añadir uno manualmente |
+| PATCH / DELETE | `/api/entities/{id}` | Corregir o verificar / descartar |
+| GET | `/api/dashboard/stats` · `/categories` · `/timeline` · `/confidence` | Indicadores con filtros de fecha, categoría, estado y usuario |
+| GET | `/api/reports/excel` · `/api/reports/csv` | Reportes con los filtros de la lista |
 | GET | `/api/categories` · `/api/activity` · `/api/health` | Catálogo, auditoría, estado |
 
 ## Seguridad

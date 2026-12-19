@@ -13,6 +13,8 @@ class Action:
     REPROCESS = "document.reprocess"
     CLASSIFY = "document.classify"
     CORRECT = "classification.correct"
+    ENTITY_REVIEW = "entity.review"
+    EXPORT = "report.export"
 
 
 def log_activity(

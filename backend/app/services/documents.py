@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import get_settings
 from app.core.errors import AppError, NotFoundError
-from app.models import Document, DocumentStatus, User
+from app.models import Document, DocumentStatus, ExtractedEntity, User
 from app.schemas.document import DocumentUpdate, SortField, UploadItemResult
 from app.services import storage
 from app.services.activity import Action, log_activity
@@ -147,6 +147,16 @@ def build_list_query(
                 Document.title.ilike(pattern, escape="\\"),
                 Document.filename.ilike(pattern, escape="\\"),
                 Document.extracted_text.ilike(pattern, escape="\\"),
+                select(ExtractedEntity.id)
+                .where(
+                    ExtractedEntity.document_id == Document.id,
+                    ExtractedEntity.dismissed.is_(False),
+                    or_(
+                        ExtractedEntity.value.ilike(pattern, escape="\\"),
+                        ExtractedEntity.normalized_value.ilike(pattern, escape="\\"),
+                    ),
+                )
+                .exists(),
             )
         )
     if category_id is not None:

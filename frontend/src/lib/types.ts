@@ -167,3 +167,67 @@ export interface ModelMetrics {
   model_loaded: boolean
   review_threshold: number
 }
+export type EntityType = 'person' | 'organization' | 'date' | 'amount' | 'case_number' | 'email' | 'reference'
+
+export interface ExtractedEntity {
+  id: number
+  document_id: number
+  entity_type: EntityType
+  value: string
+  normalized_value: string
+  page_number: number | null
+  occurrences: number
+  source: 'auto' | 'user'
+  verified: boolean
+}
+
+export interface DashboardFilters {
+  date_from?: string
+  date_to?: string
+  category_id?: string
+  status?: string
+  owner_id?: string
+}
+
+export interface DashboardStats {
+  total_documents: number
+  completed: number
+  pending: number
+  errors: number
+  by_status: Record<DocumentStatus, number>
+  needs_review: number
+  auto_classified: number
+  auto_classification_rate: number | null
+  manually_reviewed: number
+  avg_processing_ms: number | null
+  processing_jobs: number
+  total_pages: number
+  total_bytes: number
+  extracted_entities: number
+  review_threshold: number
+}
+
+export interface CategoryCount {
+  category_id: number | null
+  slug: string
+  name: string
+  count: number
+}
+
+export interface TimelinePoint {
+  period: string
+  uploaded: number
+  processed: number
+}
+
+export interface ConfidenceBin {
+  from: number
+  to: number
+  count: number
+}
+
+export interface UserSummary {
+  id: number
+  name: string
+  email: string
+}

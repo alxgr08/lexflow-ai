@@ -14,7 +14,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [busy, setBusy] = useState(false)
 
   const isLogin = mode === 'login'
-  const from = (location.state as { from?: string } | null)?.from ?? '/documentos'
+  const from = (location.state as { from?: string } | null)?.from ?? '/dashboard'
 
   if (user) return <Navigate to={from} replace />
 

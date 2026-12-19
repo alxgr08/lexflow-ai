@@ -34,7 +34,21 @@ export const ACTION_LABELS: Record<string, string> = {
   'document.reprocess': 'Reprocesamiento solicitado',
   'document.classify': 'Clasificación ejecutada',
   'classification.correct': 'Revisión de categoría',
+  'entity.review': 'Revisión de datos extraídos',
+  'report.export': 'Exportación de reporte',
 }
+
+export const ENTITY_LABELS: Record<string, string> = {
+  person: 'Personas',
+  organization: 'Organizaciones',
+  date: 'Fechas',
+  amount: 'Montos',
+  case_number: 'Expedientes',
+  email: 'Correos',
+  reference: 'Referencias',
+}
+
+export const ENTITY_ORDER = ['case_number', 'person', 'organization', 'date', 'amount', 'reference', 'email'] as const
 
 export function isInProgress(status: DocumentStatus): boolean {
   return status === 'pending' || status === 'processing'

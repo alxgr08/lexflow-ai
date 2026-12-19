@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
-import { Activity, BrainCircuit, FileText, LogOut, Menu, Scale, ShieldCheck, X } from 'lucide-react'
+import { Activity, BrainCircuit, FileText, LayoutDashboard, LogOut, Menu, Scale, ShieldCheck, X } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 
 const NAV_ITEMS = [
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/documentos', label: 'Documentos', icon: FileText },
   { to: '/clasificacion', label: 'Clasificación', icon: BrainCircuit },
   { to: '/actividad', label: 'Actividad', icon: Activity },
